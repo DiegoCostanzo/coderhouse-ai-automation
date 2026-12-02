@@ -1,0 +1,161 @@
+{
+  "name": "M5 - Tool buscar_politicas (LlamaCloud RAG)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"query\": \"si me arrepiento de la compra me devuelven la plata?\"\n}"
+      },
+      "id": "42c154c7-0bed-414c-9a0e-62178c1a10c9",
+      "name": "Recibir_Consulta",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "query",
+              "value": "={{ $json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "top_k",
+              "value": 4,
+              "type": "number"
+            },
+            {
+              "id": "p3",
+              "name": "min_score",
+              "value": 0.05,
+              "type": "number"
+            },
+            {
+              "id": "p4",
+              "name": "index_id",
+              "value": "dec-6ubduoj30fm6fbpnui25g953eygo",
+              "type": "string"
+            },
+            {
+              "id": "p5",
+              "name": "project_id",
+              "value": "e1fa9883-7426-4d63-835f-ce38c94a3d86",
+              "type": "string"
+            },
+            {
+              "id": "p6",
+              "name": "fuente",
+              "value": "Manual_Politicas_Brujula_Viajes_2026",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "65bbc709-e07a-484f-b2af-3531756a872a",
+      "name": "Parametros_RAG",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloud.llamaindex.ai/api/v1/retrieval/retrieve?project_id={{ $json.project_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ index_id: $json.index_id, query: $json.query, top_k: $json.top_k, vector_pipeline_weight: 0.5, full_text_pipeline_weight: 0.5 }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "0388f4dd-3cca-4b2c-ba31-b9ffd5560832",
+      "name": "LlamaCloud_Retrieve",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ZemSbSqzTnfAH5ww",
+          "name": "Lllama Cloud APi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aplica Minimum Score sobre rerank_score (0-1) y arma el contexto con cita de fuente.\nconst p = $('Parametros_RAG').first().json;\nconst results = $input.first().json.results || [];\nconst kept = results\n  .filter(r => (r.rerank_score ?? 0) >= p.min_score)\n  .slice(0, p.top_k)\n  .map((r, i) => {\n    const sf = r.static_fields || {};\n    const pags = sf.page_range_start ? `págs. ${sf.page_range_start}-${sf.page_range_end}` : 's/p';\n    return {\n      n: i + 1,\n      score: Number((r.rerank_score ?? 0).toFixed(3)),\n      fuente: `[Manual: ${p.fuente}, ${pags}]`,\n      contenido: (r.content || '').trim()\n    };\n  });\nconst descartados = results.filter(r => (r.rerank_score ?? 0) < p.min_score).map(r => Number((r.rerank_score ?? 0).toFixed(3)));\nconst contexto = kept.length\n  ? kept.map(k => `### Fragmento ${k.n} ${k.fuente} (score ${k.score})\\n${k.contenido}`).join('\\n\\n')\n  : 'SIN_RESULTADOS: ningún fragmento del manual superó el Minimum Score. Respondé exactamente \"No sé\".';\nreturn [{ json: { query: p.query, top_k: p.top_k, min_score: p.min_score, recuperados: kept.length, scores_usados: kept.map(k => k.score), scores_descartados: descartados, contexto } }];"
+      },
+      "id": "67299bb1-24c5-4965-b9a6-8ca95b705c45",
+      "name": "Filtrar_Min_Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Recibir_Consulta": {
+      "main": [
+        [
+          {
+            "node": "Parametros_RAG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametros_RAG": {
+      "main": [
+        [
+          {
+            "node": "LlamaCloud_Retrieve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LlamaCloud_Retrieve": {
+      "main": [
+        [
+          {
+            "node": "Filtrar_Min_Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0df5f11f-635d-4f48-93b1-e9961d3f84cf",
+  "meta": {
+    "instanceId": "a6bc2f3a716a86307e13e3b40119a111b477e52eca975b85bb74a8b3e1c13490"
+  },
+  "nodeGroups": [],
+  "id": "Nm205jpA60b0qbK3",
+  "tags": []
+}
