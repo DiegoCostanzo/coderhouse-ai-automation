@@ -2,7 +2,7 @@
 
 Agente autónomo en **n8n** para una **agencia de viajes**: conversa con personas interesadas en viajar, releva sus datos, califica el lead (CALIENTE / TIBIO / FRÍO) y lo registra para el equipo comercial.
 
-El proyecto crece módulo a módulo sobre el mismo workflow.
+El proyecto crece módulo a módulo sobre el mismo workflow. Cada carpeta tiene su propio README y, desde el M4, el PDF de la pre-entrega.
 
 **Repositorio público:** https://github.com/DiegoCostanzo/coderhouse-ai-automation
 
@@ -12,6 +12,17 @@ El proyecto crece módulo a módulo sobre el mismo workflow.
 | M2 | Orquestación multi-agente (Manager-Worker con sub-workflows) | [`m2/`](m2/) |
 | M3 | Memoria persistente en Airtable por Session_ID y resumen agéntico | [`m3/`](m3/) |
 | M4 · **Pre-entrega 4** | Integraciones OAuth2: Gmail (entrada + borradores), HubSpot CRM y Slack, con controles anti-bucle, look up y limpieza de payload | [`m4/`](m4/) |
+| M5 · **Pre-entrega 5** | RAG con LlamaCloud: worker `Agente_Politicas` que responde con el manual de políticas, cita la fuente y dice «No sé» si el dato no está | [`m5/`](m5/) |
+| M6 · **Pre-entrega 6** | Circuito cerrado de Voice AI: nota de voz por Telegram → Whisper → agente con RAG y Slack → ElevenLabs → respuesta en audio, con IF de contingencia y ejecuciones sin guardar | [`m6/`](m6/) |
+
+### Estado actual (M6)
+
+```
+Email (Gmail) ──► Manager ──► Router ──► Workers (M2) + Agente_Politicas (RAG, M5) ──► HubSpot CRM + Slack + borrador Gmail
+Voz (Telegram) ──► Whisper ──► IF contingencia ──► Agente_Voz (RAG + Slack) ──► ElevenLabs ──► audio por Telegram
+```
+
+Workflow completo: [`m6/manager_m6_voz.json`](m6/manager_m6_voz.json) (68 nodos) · Informe: [`m6/PreEntrega_Modulo6_DiegoCostanzo.pdf`](m6/PreEntrega_Modulo6_DiegoCostanzo.pdf).
 
 ---
 
