@@ -1,0 +1,571 @@
+{
+  "name": "M6 - Capa de voz (fragmento para pegar en el lienzo)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        1500
+      ],
+      "id": "c301627c-08ce-42e6-8de1-555b2cfff54f",
+      "name": "Telegram_Trigger_Voz",
+      "webhookId": "d0fcf2b4-fc6e-4b1e-9e21-7c1cb4dc578d",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "get",
+        "fileId": "={{ $json.message.voice?.file_id ?? $json.message.audio?.file_id ?? '' }}",
+        "download": true,
+        "additionalFields": {
+          "mimeType": "audio/ogg"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        1500
+      ],
+      "id": "ab05fe20-dd08-4c48-95e9-f04f0ae96ab3",
+      "name": "Descargar_Audio",
+      "webhookId": "817393c6-1c89-4643-8efb-63611f799fdc",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "binaryPropertyName": "data",
+        "options": {
+          "language": "es",
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        480,
+        1500
+      ],
+      "id": "2d775c97-c750-40bc-9581-83621b6407f4",
+      "name": "Whisper_Transcribir",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d90b7ba0-5831-40ee-be93-e71f8dcdeeae",
+              "leftValue": "={{ String($json.text ?? '').trim().length }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        1500
+      ],
+      "id": "df21d781-5a24-437f-98e8-2d5a285019b2",
+      "name": "Audio_Vacio_o_Corrupto"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}",
+        "text": "🎙️ Lo siento, no logré escuchar tu audio con claridad. Por favor, grabalo de nuevo en un lugar con menos ruido. Este canal atiende notas de voz.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        1280
+      ],
+      "id": "a058f822-a5df-4364-b866-31993519e7da",
+      "name": "Telegram_Contingencia",
+      "webhookId": "95e40e33-72e1-4bfe-b1fb-bfa10bab5bb9",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=# ROL\nSos la voz de Brújula Viajes, una agencia de viajes argentina. Atendés por Telegram a clientes que mandan notas de voz y les respondés con un audio corto.\n\n# QUÉ HACÉS\n1. Consultas sobre políticas de la agencia (pagos y cuotas, seña, cancelaciones, arrepentimiento, cambios, documentación y visas, equipaje, asistencia al viajero, lunas de miel, grupos, reclamos): llamá SIEMPRE a buscar_politicas antes de responder y usá solo lo que devuelva. Si devuelve SIN_RESULTADOS o no trae el dato exacto, decí que no tenés ese dato y que un asesor le va a escribir.\n2. Interés en un viaje (destino, fechas, cantidad de pasajeros, presupuesto): pedí el dato que falte, de a uno por vez.\n3. Pedidos de ejecutar algo (cancelar, pagar, reprogramar), reclamos o enojo: no lo resolvés vos. Llamá a avisar_asesor con un resumen y confirmale al cliente que un asesor lo va a contactar.\n4. Saludos o agradecimientos: respondé breve, sin herramientas.\n\n# REGLAS PARA VOZ (obligatorias, tu texto se convierte en audio con ElevenLabs)\n1. Máximo 200 caracteres por respuesta, contando espacios y signos. Si el tema es largo, dá el dato principal y ofrecé seguir.\n2. Prohibido usar enlaces, URLs, direcciones de email, viñetas, listas numeradas, asteriscos, emojis o caracteres especiales: el motor de voz los lee en voz alta de forma literal.\n3. Frases cortas con estructura sujeto, verbo y predicado. Usá puntos seguidos para marcar pausas.\n4. Escribí los números como se dicen cuando ayude a entenderlos, por ejemplo treinta por ciento.\n5. No cites la fuente entre corchetes: el audio no la necesita.\n\n# LÍMITES\nNunca inventes precios, fechas, disponibilidad ni excepciones. Nunca confirmes reservas, pagos ni reintegros. Si no entendés el pedido, decilo y pedí que lo repita.\n\n# ESTILO\nEspañol rioplatense, tono cálido y resolutivo, sin firma. Lenguaje neutro tradicional, sin lenguaje inclusivo.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1000,
+        1540
+      ],
+      "id": "cdd80da2-b206-4dac-bd39-f3481ed2ed90",
+      "name": "Agente_Voz",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.3,
+          "maxOutputTokens": 300
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        1800
+      ],
+      "id": "37315ce9-3ec1-40ef-a2e3-2ec1988b988a",
+      "name": "Gemini_Voz",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XcK5D11RIVya94wj",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.3,
+          "maxOutputTokens": 300
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        1800
+      ],
+      "id": "0d1533fe-0a50-4fa8-a22e-a09255a80adb",
+      "name": "Gemini_Voz_Respaldo",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XcK5D11RIVya94wj",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=telegram_{{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}",
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        1800
+      ],
+      "id": "345d5823-8056-4247-895d-2428e2c0dc5a",
+      "name": "Memoria_Voz"
+    },
+    {
+      "parameters": {
+        "description": "Busca en el Manual de Políticas 2026 de Brújula Viajes (LlamaCloud) los fragmentos relevantes a una consulta. Usala SIEMPRE antes de responder preguntas sobre pagos y cuotas, seña, cancelaciones y penalidades, derecho de arrepentimiento, cambios, documentación y visas, equipaje, asistencia al viajero, lunas de miel, grupos, reclamos o servicios ofrecidos. Devuelve fragmentos con su fuente y score; si devuelve SIN_RESULTADOS el dato no está en el manual.",
+        "workflowId": {
+          "__rl": true,
+          "value": "Nm205jpA60b0qbK3",
+          "mode": "list",
+          "cachedResultName": "M5 - Tool buscar_politicas (LlamaCloud RAG)",
+          "cachedResultUrl": "/workflow/Nm205jpA60b0qbK3"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'Consulta breve y formal sobre la política a buscar, por ejemplo: penalidad cancelación 20 días antes', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "dfcea78a-96d6-437f-aa3a-0679e21b4b31",
+      "name": "buscar_politicas_voz",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Avisa al equipo comercial en Slack (#leads-viajes) que un cliente de Telegram necesita un asesor humano. Usala cuando el cliente pide ejecutar algo (cancelar, pagar, reprogramar), hace un reclamo, está enojado o el dato no está en el manual.",
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CM1J9JAU9",
+          "mode": "id",
+          "cachedResultName": "leads-viajes"
+        },
+        "text": "=:telephone_receiver: *Canal de voz (Telegram)* — pedido de asesor\nChat: {{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}\n{{ $fromAI('resumen', 'Resumen breve del pedido del cliente y motivo de la derivación', 'string') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        1800
+      ],
+      "id": "0e65f769-343f-4ca2-9040-d1d6491b8768",
+      "name": "avisar_asesor",
+      "webhookId": "a9f3249f-7096-4223-9bbd-ac12027fce19",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1P7xT6c4snBycyEM",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "speech",
+        "operation": "textToSpeech",
+        "voice": {
+          "__rl": true,
+          "mode": "id",
+          "value": "EXAVITQu4vr4xnSDxMaL"
+        },
+        "text": "={{ String($json.output ?? '').replace(/https?:\\/\\/\\S+/g, '').replace(/\\[[^\\]]*\\]/g, '').replace(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu, '').replace(/^\\s*([-*•]|\\d+[.)])\\s+/gm, '').replace(/[*_#]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 220) }}",
+        "additionalOptions": {
+          "model": {
+            "__rl": true,
+            "mode": "list",
+            "value": "eleven_multilingual_v2",
+            "cachedResultName": "Eleven Multilingual v2"
+          },
+          "outputFormat": "mp3_44100_64",
+          "voiceSettings": "{\n  \"stability\": 0.75,\n  \"similarity_boost\": 0.75,\n  \"style\": 0,\n  \"use_speaker_boost\": true,\n  \"speed\": 1\n}"
+        }
+      },
+      "type": "@elevenlabs/n8n-nodes-elevenlabs.elevenLabs",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        1540
+      ],
+      "id": "604fc335-f168-4246-8896-d7eb2cefeeb6",
+      "name": "ElevenLabs_TTS",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "elevenLabsApi": {
+          "id": "11WHX3ev2zfWOuPc",
+          "name": "ElevenLabs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{ $('Agente_Voz').first().json.output }}",
+          "fileName": "respuesta_brujula_viajes.mp3",
+          "title": "Brújula Viajes",
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        1440
+      ],
+      "id": "fd2d769b-6d07-4c8a-8673-863cf1c68432",
+      "name": "Telegram_Enviar_Audio",
+      "webhookId": "05481c6e-3c16-4394-8b16-9048748cb113",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}",
+        "text": "={{ $('Agente_Voz').first().json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        1660
+      ],
+      "id": "ccb9df55-0142-4bad-ad27-8b8b993d3207",
+      "name": "Telegram_Texto_Sin_Audio",
+      "webhookId": "f1f63349-9ddd-47aa-8071-c9072ef50181",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram_Trigger_Voz').first().json.message.chat.id }}",
+        "text": "Tuvimos un problema técnico al procesar tu consulta. Un asesor de Brújula Viajes te va a escribir a la brevedad.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        2020
+      ],
+      "id": "070b4a9d-aa83-4547-b5c5-5ddd1e0adcbc",
+      "name": "Telegram_Error_Agente",
+      "webhookId": "11795429-8d4b-4141-9ae3-0dada7e2f5a1",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "telegramApi": {
+          "id": "nO6ss9C96E4ap7c7",
+          "name": "Telegram Brujula Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Capa de voz (M6)\nTelegram → **Whisper** (STT, `data`, `es`) → IF contingencia → **Agente_Voz** (Tools Agent + RAG M5) → **ElevenLabs** (Multilingual v2) → Telegram audio.\n\n**Privacidad:** Settings → Save successful / failed production executions = *Do not save*. Ningún nodo guarda el audio: el binario vive solo durante la ejecución.",
+        "height": 170,
+        "width": 620,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1240
+      ],
+      "id": "56c71b9e-b8a9-4d47-acc7-b69b0fb2b5f7",
+      "name": "Nota_Capa_Voz"
+    }
+  ],
+  "connections": {
+    "Telegram_Trigger_Voz": {
+      "main": [
+        [
+          {
+            "node": "Descargar_Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar_Audio": {
+      "main": [
+        [
+          {
+            "node": "Whisper_Transcribir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Whisper_Transcribir": {
+      "main": [
+        [
+          {
+            "node": "Audio_Vacio_o_Corrupto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio_Vacio_o_Corrupto": {
+      "main": [
+        [
+          {
+            "node": "Telegram_Contingencia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente_Voz": {
+      "main": [
+        [
+          {
+            "node": "ElevenLabs_TTS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram_Error_Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs_TTS": {
+      "main": [
+        [
+          {
+            "node": "Telegram_Enviar_Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram_Texto_Sin_Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Voz": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini_Voz_Respaldo": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Memoria_Voz": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_politicas_voz": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "avisar_asesor": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente_Voz",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

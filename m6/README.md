@@ -2,7 +2,7 @@
 
 Esta etapa le suma una **capa de voz** al agente de leads de **Brújula Viajes** del M5: el cliente manda una nota de voz por Telegram y recibe la respuesta en audio.
 
-Informe completo: [`PreEntrega_Modulo6_DiegoCostanzo.pdf`](PreEntrega_Modulo6_DiegoCostanzo.pdf).
+Informe completo: [`PreEntrega_Modulo6_DiegoCostanzo.pdf`](PreEntrega_Modulo6_DiegoCostanzo.pdf). Al final tiene dos anexos: el JSON de la capa de voz (A) y el JSON completo del workflow (B).
 
 ## Circuito
 
@@ -25,6 +25,7 @@ Telegram_Trigger_Voz → Descargar_Audio → Whisper_Transcribir (data, es) → 
 | Ruta | Qué es |
 |---|---|
 | `manager_m6_voz.json` | Workflow completo: M5 + capa de voz, 68 nodos |
+| `capa_voz_m6.json` | Solo los 16 nodos que agrega el M6 y sus conexiones; se puede pegar en el lienzo con Ctrl+V |
 | `capturas/` | Lienzo, configuración de cada nodo, ejecuciones y Settings |
 
 ## Cómo importarlo
