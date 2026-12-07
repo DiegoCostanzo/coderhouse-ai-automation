@@ -14,6 +14,7 @@ El proyecto crece módulo a módulo sobre el mismo workflow. Cada carpeta tiene 
 | M4 · **Pre-entrega 4** | Integraciones OAuth2: Gmail (entrada + borradores), HubSpot CRM y Slack, con controles anti-bucle, look up y limpieza de payload | [`m4/`](m4/) |
 | M5 · **Pre-entrega 5** | RAG con LlamaCloud: worker `Agente_Politicas` que responde con el manual de políticas, cita la fuente y dice «No sé» si el dato no está | [`m5/`](m5/) |
 | M6 · **Pre-entrega 6** | Circuito cerrado de Voice AI: nota de voz por Telegram → Whisper → agente con RAG y Slack → ElevenLabs → respuesta en audio, con IF de contingencia y ejecuciones sin guardar | [`m6/`](m6/) |
+| M7 · **Pre-entrega 7** | Diseño arquitectónico vertical (Sales Ops y Customer Success en turismo): priorización, red de 5 especialistas, permisos de mínimo privilegio, semáforo HITL y scorecards | [`m7/`](m7/) |
 
 ### Estado actual (M6)
 
