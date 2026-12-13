@@ -15,15 +15,16 @@ El proyecto crece módulo a módulo sobre el mismo workflow. Cada carpeta tiene 
 | M5 · **Pre-entrega 5** | RAG con LlamaCloud: worker `Agente_Politicas` que responde con el manual de políticas, cita la fuente y dice «No sé» si el dato no está | [`m5/`](m5/) |
 | M6 · **Pre-entrega 6** | Circuito cerrado de Voice AI: nota de voz por Telegram → Whisper → agente con RAG y Slack → ElevenLabs → respuesta en audio, con IF de contingencia y ejecuciones sin guardar | [`m6/`](m6/) |
 | M7 · **Pre-entrega 7** | Diseño arquitectónico vertical (Sales Ops y Customer Success en turismo): priorización, red de 5 especialistas, permisos de mínimo privilegio, semáforo HITL y scorecards | [`m7/`](m7/) |
+| M8 · **Checkpoint 8** | QA automatizado con AI-as-a-Judge: sub-workflow supervisor (Juez con JSON Schema, Switch APROBADO / CORREGIR / ESCALAR, Self-Healing con límite y HITL por Slack), A/B de 10 corridas sobre un Golden Dataset y proyección de costo | [`m8/`](m8/) |
 
-### Estado actual (M6)
+### Estado actual (M8)
 
 ```
-Email (Gmail) ──► Manager ──► Router ──► Workers (M2) + Agente_Politicas (RAG, M5) ──► HubSpot CRM + Slack + borrador Gmail
+Email (Gmail) ──► Manager ──► Router ──► Workers (M2) + SUPERVISOR_Judge (Agente_Politicas RAG + Juez, M8) ──► HubSpot CRM + Slack + Gmail
 Voz (Telegram) ──► Whisper ──► IF contingencia ──► Agente_Voz (RAG + Slack) ──► ElevenLabs ──► audio por Telegram
 ```
 
-Workflow completo: [`m6/manager_m6_voz.json`](m6/manager_m6_voz.json) (68 nodos) · Informe: [`m6/PreEntrega_Modulo6_DiegoCostanzo.pdf`](m6/PreEntrega_Modulo6_DiegoCostanzo.pdf).
+Workflow completo: [`m8/manager_m8_supervisor.json`](m8/manager_m8_supervisor.json) (68 nodos) + sub-workflow [`m8/supervisor_judge_m8.json`](m8/supervisor_judge_m8.json) · Informe: [`m8/Checkpoint_Modulo8_Costanzo_Diego.pdf`](m8/Checkpoint_Modulo8_Costanzo_Diego.pdf).
 
 ---
 
