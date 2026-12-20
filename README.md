@@ -16,15 +16,18 @@ El proyecto crece módulo a módulo sobre el mismo workflow. Cada carpeta tiene 
 | M6 · **Pre-entrega 6** | Circuito cerrado de Voice AI: nota de voz por Telegram → Whisper → agente con RAG y Slack → ElevenLabs → respuesta en audio, con IF de contingencia y ejecuciones sin guardar | [`m6/`](m6/) |
 | M7 · **Pre-entrega 7** | Diseño arquitectónico vertical (Sales Ops y Customer Success en turismo): priorización, red de 5 especialistas, permisos de mínimo privilegio, semáforo HITL y scorecards | [`m7/`](m7/) |
 | M8 · **Checkpoint 8** | QA automatizado con AI-as-a-Judge: sub-workflow supervisor (Juez con JSON Schema, Switch APROBADO / CORREGIR / ESCALAR, Self-Healing con límite y HITL por Slack), A/B de 10 corridas sobre un Golden Dataset y proyección de costo | [`m8/`](m8/) |
+| M9 · **Pre-entrega 9** | Gobernanza y monitoreo financiero: traceId que viaja por sub-workflows y la tool RAG, log estructurado `log.v1` en Airtable, detector de prompt injection, reglas de objetividad en los prompts, TCO y ROI contra horas manuales | [`m9/`](m9/) |
 
-### Estado actual (M8)
+### Estado actual (M9)
 
 ```
-Email (Gmail) ──► Manager ──► Router ──► Workers (M2) + SUPERVISOR_Judge (Agente_Politicas RAG + Juez, M8) ──► HubSpot CRM + Slack + Gmail
+Email (Gmail) ──► traceId + Detector_Inyeccion ──► Manager ──► Router ──► Workers (M2) + SUPERVISOR_Judge (Agente_Politicas RAG + Juez, M8) ──► HubSpot CRM + Slack + Gmail
 Voz (Telegram) ──► Whisper ──► IF contingencia ──► Agente_Voz (RAG + Slack) ──► ElevenLabs ──► audio por Telegram
 ```
 
-Workflow completo: [`m8/manager_m8_supervisor.json`](m8/manager_m8_supervisor.json) (68 nodos) + sub-workflow [`m8/supervisor_judge_m8.json`](m8/supervisor_judge_m8.json) · Informe: [`m8/Checkpoint_Modulo8_Costanzo_Diego.pdf`](m8/Checkpoint_Modulo8_Costanzo_Diego.pdf).
+Cada decisión deja una fila `log.v1` en Airtable (`Auditoria_Agente`) con el mismo `traceId` en el flujo principal y en el supervisor.
+
+Workflow completo: [`m9/manager_m9.json`](m9/manager_m9.json) (78 nodos) + sub-workflow [`m9/supervisor_m9.json`](m9/supervisor_m9.json) · Informe: [`m9/PreEntrega_Modulo9_DiegoCostanzo.pdf`](m9/PreEntrega_Modulo9_DiegoCostanzo.pdf).
 
 ---
 

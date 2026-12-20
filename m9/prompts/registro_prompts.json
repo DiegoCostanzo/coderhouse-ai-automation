@@ -1,0 +1,22 @@
+{
+  "router_triage": {
+    "version": "v9.0",
+    "sha256_12": "33f43139be3a",
+    "chars": 5394
+  },
+  "agente_politicas": {
+    "version": "v9.0",
+    "sha256_12": "6b8cc2b9ac51",
+    "chars": 2696
+  },
+  "juez_calidad": {
+    "version": "v9.0",
+    "sha256_12": "233453e7a7fe",
+    "chars": 2838
+  },
+  "agente_voz": {
+    "version": "v9.0",
+    "sha256_12": "f0412fb0eca7",
+    "chars": 1886
+  }
+}
