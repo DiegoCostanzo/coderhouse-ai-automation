@@ -1,0 +1,451 @@
+{
+  "name": "PF 7 - Vigía de Errores",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d013a97c-13d0-4be1-a1f1-870b3979410f",
+      "name": "Al_Fallar_Un_Workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json; const ex = e.execution ?? {};\nreturn [{ json: { workflow: e.workflow?.name ?? '-', exec: String(ex.id ?? ''), nodo: ex.lastNodeExecuted ?? '-', mensaje: String(ex.error?.message ?? e.trigger?.error?.message ?? 'sin detalle').slice(0, 400), url: ex.url ?? '' } }];"
+      },
+      "id": "e995d9e1-5f48-417d-9b20-8655e0902b08",
+      "name": "Leer_Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "exec_manager",
+              "condition": "eq",
+              "keyValue": "={{ $json.exec }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "fead9441-7c33-41db-a67c-bb680cbb2ec8",
+      "name": "Buscar_Solicitud",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $('Leer_Error').first().json; const f = $input.first().json ?? {};\nreturn [{ json: { ...e, traceId: f.traceId || 'sin-trace', clave: f.clave || '-', pasos: ['registro','crm','borrador','aviso'].filter(c => f[c] === 'si').join(', ') || 'ninguno' } }];"
+      },
+      "id": "99798c29-0732-4c98-ad38-edb8c6ec6664",
+      "name": "Unir_Datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $json.traceId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "ERROR",
+            "detalle": "={{ $json.nodo + ': ' + $json.mensaje }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "05a382a1-cb6c-4902-9f53-02637fcc5b60",
+      "name": "Marcar_Para_Reanudar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CM1J9JAU9",
+          "mode": "id",
+          "cachedResultName": "leads-viajes"
+        },
+        "text": "=:rotating_light: *Falla técnica en el asistente* · requiere atención\n• Etapa: {{ $('Unir_Datos').first().json.nodo }} ({{ $('Unir_Datos').first().json.workflow }})\n• Detalle: {{ $('Unir_Datos').first().json.mensaje }}\n• Pasos ya hechos: {{ $('Unir_Datos').first().json.pasos }}\n• Clave: {{ $('Unir_Datos').first().json.clave }} · traceId: {{ $('Unir_Datos').first().json.traceId }}\n• Qué hacer: reenviar la solicitud con la misma clave. Sigue desde donde quedó, sin duplicar.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "7c9d7985-e74b-40ab-9efb-f6ce4d2621d0",
+      "name": "Slack_Alerta_Falla",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1P7xT6c4snBycyEM",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "asesor@ejemplo.com",
+        "subject": "=[Falla técnica] {{ $('Unir_Datos').first().json.nodo }}",
+        "emailType": "text",
+        "message": "=Slack no respondió. {{ $('Unir_Datos').first().json.mensaje }}\ntraceId: {{ $('Unir_Datos').first().json.traceId }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "47b3eb5e-6aff-4c4b-9028-d39e822c249b",
+      "name": "Gmail_Alerta_Respaldo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        460
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6kQzwXEuBktSlZhT",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const u = $('Unir_Datos').first().json;\nconst log = { schema_version: 'log.v1', traceId: u.traceId, timestamp: new Date().toISOString(), environment: 'staging', workflow: u.workflow, executionId: u.exec, nodeName: u.nodo, evento: 'ERROR_SISTEMA', decision: 'ALERTA_ENVIADA', pasos_hechos: u.pasos, errores: [u.mensaje], hitl: { requerido: true } };\nreturn [{ json: { traceId: log.traceId, timestamp: log.timestamp, environment: log.environment, workflow: log.workflow, executionId: Number(u.exec) || null, nodeName: log.nodeName, evento: log.evento, decision: log.decision, hitl: true, categoria_error: 'ERROR_TECNICO', detalle: u.mensaje.slice(0, 300), log_json: JSON.stringify(log) } }];"
+      },
+      "id": "aa4dea33-e836-4b09-9fd8-5fe34ed3d972",
+      "name": "Armar_Log_Estructurado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appsUsZXCScxzFNbb",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblWfzvSfAmn9W9mA",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "38889a41-dce3-421c-9e38-00364bbee0d1",
+      "name": "Registrar_Log_Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        300
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "zJyq98iEuqS1A0a8",
+          "name": "Airtable account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## PF 7 · Vigía de errores\nSe activa solo cuando un workflow se corta. Avisa en Slack (o por email si Slack no responde), deja registro y marca la solicitud para reanudarla.",
+        "width": 620,
+        "height": 140,
+        "color": 3
+      },
+      "id": "9d22ca9c-72d2-498c-bd90-79820df04f80",
+      "name": "Nota_Vigia",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "Al_Fallar_Un_Workflow": {
+      "main": [
+        [
+          {
+            "node": "Leer_Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer_Error": {
+      "main": [
+        [
+          {
+            "node": "Buscar_Solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar_Solicitud": {
+      "main": [
+        [
+          {
+            "node": "Unir_Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir_Datos": {
+      "main": [
+        [
+          {
+            "node": "Marcar_Para_Reanudar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar_Para_Reanudar": {
+      "main": [
+        [
+          {
+            "node": "Slack_Alerta_Falla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack_Alerta_Falla": {
+      "main": [
+        [
+          {
+            "node": "Armar_Log_Estructurado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail_Alerta_Respaldo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar_Log_Estructurado": {
+      "main": [
+        [
+          {
+            "node": "Registrar_Log_Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail_Alerta_Respaldo": {
+      "main": [
+        [
+          {
+            "node": "Armar_Log_Estructurado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "pinData": {}
+}

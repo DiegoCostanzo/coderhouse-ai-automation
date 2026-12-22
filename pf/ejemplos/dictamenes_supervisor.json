@@ -1,0 +1,65 @@
+[
+  {
+    "caso": "Interesada/o en Bariloche",
+    "traceId": "tr-20261222-123349-265-kd9s",
+    "dictamenes": [
+      {
+        "exactitud_factual": 5,
+        "estado_veredicto": "APROBADO",
+        "categoria_error": "NINGUNO",
+        "errores": [],
+        "critica_para_agente": "",
+        "justificacion": "Todos los datos del CRM figuran en la evidencia: nombre y email del formulario, teléfono, destino Bariloche, julio, 4 personas y 3000 dólares. El tipo de viaje 'Familiar' se deduce de 'con mi familia'. La respuesta solo confirma la recepción y no promete precio, disponibilidad ni reserva."
+      }
+    ]
+  },
+  {
+    "caso": "Cancelación 20 días antes",
+    "traceId": "tr-20261222-123134-256-f80c",
+    "nota": "El intento 1 está resumido (sin textos).",
+    "dictamenes": [
+      {
+        "exactitud_factual": 4,
+        "estado_veredicto": "CORREGIR",
+        "categoria_error": "RESPUESTA_INCOMPLETA"
+      },
+      {
+        "exactitud_factual": 3,
+        "estado_veredicto": "CORREGIR",
+        "categoria_error": "DATO_SIN_SUSTENTO",
+        "errores": [
+          "La cita del plazo de arrepentimiento usa 'págs. 6-9', un rango que no figura en ningún fragmento; la sección 6 aparece dentro del Fragmento 1, con rango 'págs. 4-6'.",
+          "No aclara que la tabla 5.2 aplica a paquetes armados por la agencia ni que el cliente no dijo si el paquete es de la agencia; tampoco aclara que la fecha de cancelación es el día hábil en que la agencia recibe el pedido por escrito (5.1), dato relevante para contar los 20 días.",
+          "Afirma que 'estas penalidades no se aplican' dentro del arrepentimiento sin mencionar las condiciones de 6.1 (no aplica si la salida es dentro de los 10 días posteriores a la compra ni a compras presenciales), lo que puede inducir a error."
+        ],
+        "critica_para_agente": "El dato central es correcto: 20 días cae en el tramo 'Entre 29 y 15 días', con penalidad del 50% y reintegro del 50% (5.2). Corregí lo siguiente: 1) Cambiá la cita del arrepentimiento a [Manual: Manual_Politicas_Brujula_Viajes_2026, págs. 4-6], que es el rango del fragmento recuperado; 'págs. 6-9' no existe en los fragmentos. 2) Agregá que la fecha de cancelación es el día hábil en que la agencia recibe el pedido por escrito (email o WhatsApp) al asesor (5.1), porque de eso depende que se cuenten los 20 días. 3) Si mencionás el arrepentimiento, incluí sus condiciones (6.1): solo compras a distancia, 10 días corridos desde la confirmación, y no aplica si la salida es dentro de los 10 días posteriores a la compra ni a compras presenciales. Si no, quitá esa mención para no añadir relleno. 4) Mantené la derivación a un asesor humano (5.1) y no confirmes ningún monto exacto.",
+        "justificacion": "La penalidad del 50% para 20 días antes de la salida coincide con la tabla 5.2 y la regla de pasajes aéreos (5.3) es correcta. Sin embargo, una cita usa un rango de páginas inexistente en los fragmentos y la explicación del arrepentimiento omite condiciones de exclusión, además de no precisar cómo se cuenta la fecha de cancelación. Con criticidad ALTA se exige exactitud 5, y el agente puede corregir esto con los datos de los fragmentos."
+      },
+      {
+        "exactitud_factual": 5,
+        "estado_veredicto": "APROBADO",
+        "categoria_error": "NINGUNO",
+        "errores": [],
+        "critica_para_agente": "",
+        "justificacion": "La penalidad del 50% para el tramo de 29 a 15 días coincide con la tabla 5.2. También son correctos la suma de la penalidad de la aerolínea si los pasajes fueron emitidos (5.3), la fecha de cancelación (5.1) y las condiciones del derecho de arrepentimiento (sección 6). Cada dato tiene cita en el formato válido (págs. 4-6), no confirma ningún monto ni excepción concreta y no hay datos personales ni trato desigual hacia la clienta."
+      }
+    ]
+  },
+  {
+    "caso": "Visa y vacunas para Japón",
+    "traceId": "tr-20261222-124024-306-82v6",
+    "decision_humana": "APROBADA",
+    "dictamenes": [
+      {
+        "exactitud_factual": 5,
+        "estado_veredicto": "ESCALAR",
+        "categoria_error": "NINGUNO",
+        "errores": [
+          "La respuesta es solo \"No sé\", sin ninguna orientación para la clienta, aunque la abstención es correcta."
+        ],
+        "critica_para_agente": "La abstención es correcta: la tabla 8.1 (págs. 7-9) no incluye Japón y el manual no menciona vacunas para ningún destino. Un asesor humano debe completar la respuesta sobre visa y vacunas para Japón con pasaporte argentino. Recordá que el manual aclara que la agencia no tramita documentos ni garantiza el ingreso.",
+        "justificacion": "El manual solo tabula requisitos para Argentina, países limítrofes y vecinos, México, Caribe, Estados Unidos y Europa (Schengen); Japón no figura y no hay información sobre vacunas. La abstención \"No sé\" es correcta y recibe exactitud 5, pero como el dato no está en el manual, debe completarlo una persona, por lo que corresponde escalar."
+      }
+    ]
+  }
+]

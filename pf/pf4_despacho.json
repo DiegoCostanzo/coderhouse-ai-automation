@@ -1,0 +1,1285 @@
+{
+  "name": "PF 4 - Worker Despacho (CRM, Gmail, Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"traceId\": \"tr-demo\",\n  \"clave\": \"demo-1\",\n  \"tipo\": \"LEAD\",\n  \"intent\": \"NUEVO_LEAD\",\n  \"habilitado\": true,\n  \"respuesta\": \"Hola\",\n  \"veredicto\": \"APROBADO\",\n  \"email\": \"cliente@example.com\",\n  \"asunto\": \"Consulta\",\n  \"lead\": \"{}\",\n  \"confidence\": 0.9,\n  \"mensaje\": \"\",\n  \"prueba_falla\": \"\"\n}"
+      },
+      "id": "f655104a-8731-4f83-a714-624e2701d2d7",
+      "name": "Recibir_Despacho",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $json.traceId }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "8a396a4d-58cb-4984-b76f-4671eacfee54",
+      "name": "Leer_Estado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sólo se ejecutan los pasos que todavía no se hicieron: reanudar no duplica registros ni envíos.\nconst d = $('Recibir_Despacho').first().json; const f = $input.first().json ?? {};\nconst lead = typeof d.lead === 'string' ? JSON.parse(d.lead || '{}') : d.lead;\nconst hab = d.habilitado === true || d.habilitado === 'true';\nconst falta = c => f[c] !== 'si';\nconst nose = /^no s[eé](?![\\p{L}])/iu.test(String(d.respuesta).trim());\nreturn [{ json: { ...d, lead, habilitado: hab,\n  hacer_registro: hab && d.tipo === 'LEAD' && falta('registro'),\n  hacer_crm: hab && d.intent !== 'FUERA_DE_ALCANCE' && falta('crm'),\n  hacer_borrador: falta('borrador'), hacer_aviso: falta('aviso'),\n  reanudada: ['registro', 'crm', 'borrador', 'aviso'].some(c => f[c] === 'si'),\n  cuerpo: (hab ? '' : '[REVISAR ANTES DE ENVIAR: la respuesta automática no fue aprobada]\\n\\n') + (nose ? 'No tenemos ese dato confirmado en nuestro manual de políticas. Un asesor te responde a la brevedad.' : (d.respuesta || '(sin respuesta propuesta)'))\n} }];"
+      },
+      "id": "34b05651-e3e3-4753-b6e0-6a8a4330d6b8",
+      "name": "Planificar_Pasos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c6bbb296-5ff1-4778-9b44-348072e55904",
+              "leftValue": "={{ $json.hacer_registro }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c63007a2-a5c5-456c-9803-81670d8a03ca",
+      "name": "Falta_Registro",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "9uMZNoYfdVsbTR4c",
+          "mode": "list",
+          "cachedResultName": "PF 5 - Worker Registro Lead"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.email }}",
+            "intent": "={{ $json.intent }}",
+            "confidence": "={{ $json.confidence }}",
+            "original_input": "={{ $json.mensaje }}",
+            "traceId": "={{ $json.traceId }}",
+            "nombre": "={{ $json.lead.nombre }}",
+            "email": "={{ $json.lead.email }}",
+            "telefono": "={{ $json.lead.telefono }}",
+            "destino": "={{ $json.lead.destino }}",
+            "fecha_viaje": "={{ $json.lead.fecha_viaje }}",
+            "pasajeros": "={{ $json.lead.pasajeros }}",
+            "presupuesto": "={{ $json.lead.presupuesto }}",
+            "tipo_viaje": "={{ $json.lead.tipo_viaje }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "original_input",
+              "displayName": "original_input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "destino",
+              "displayName": "destino",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "fecha_viaje",
+              "displayName": "fecha_viaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pasajeros",
+              "displayName": "pasajeros",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "presupuesto",
+              "displayName": "presupuesto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tipo_viaje",
+              "displayName": "tipo_viaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d77a525e-9cb8-4a48-8d51-6adf3c401347",
+      "name": "Ejecutar_Worker_Registro",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// El worker informa sus errores en el resultado: acá se convierten en una falla visible.\nif ($json.status !== 'success') throw new Error('Planilla de leads: ' + $json.message + ' ' + ($json.data?.error_code ?? ''));\nreturn [{ json: $json }];"
+      },
+      "id": "10183e8f-9431-4719-8468-6eb919c53340",
+      "name": "Verificar_Registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $('Planificar_Pasos').first().json.traceId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "registro": "si"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "28136be2-5a23-4810-b303-d18deaec8a4f",
+      "name": "Marcar_Registro",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        140
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prueba de resiliencia: sólo actúa fuera de producción y si la solicitud lo pide.\nconst p = $('Planificar_Pasos').first().json;\nif (p.prueba_falla === 'crm') throw new Error('CRM no disponible (falla simulada para la prueba de resiliencia)');\nreturn [{ json: { ok: true } }];"
+      },
+      "id": "0964d148-7414-4d88-a279-a7e80cc3ee76",
+      "name": "Simulador_Fallas_Staging",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "84a512fd-dd39-4ecf-9423-f18ff9e2ad2f",
+              "leftValue": "={{ $('Planificar_Pasos').first().json.hacer_crm }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8d1233e1-72ff-4d42-9ca3-058cc36b0ae4",
+      "name": "Falta_CRM",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "email": "={{ $('Planificar_Pasos').first().json.lead.email || $('Planificar_Pasos').first().json.email }}",
+        "additionalFields": {
+          "firstName": "={{ ($('Planificar_Pasos').first().json.lead.nombre || '').split(' ')[0] }}",
+          "lastName": "={{ ($('Planificar_Pasos').first().json.lead.nombre || '').split(' ').slice(1).join(' ') }}",
+          "leadStatus": "={{ $('Planificar_Pasos').first().json.tipo === 'LEAD' ? 'NEW' : 'IN_PROGRESS' }}",
+          "message": "={{ '[Agente IA · ' + $now.toFormat('yyyy-MM-dd HH:mm') + '] ' + $('Planificar_Pasos').first().json.intent + ' · destino: ' + ($('Planificar_Pasos').first().json.lead.destino || '-') + ' · fecha: ' + ($('Planificar_Pasos').first().json.lead.fecha_viaje || '-') + ' · pasajeros: ' + ($('Planificar_Pasos').first().json.lead.pasajeros || '-') + ' · presupuesto: ' + ($('Planificar_Pasos').first().json.lead.presupuesto || '-') + ' · ' + $('Planificar_Pasos').first().json.traceId }}"
+        },
+        "options": {}
+      },
+      "id": "d7e06eab-dc0c-4b55-878d-d21a0f63f38e",
+      "name": "HubSpot_Crear_o_Actualizar",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        140
+      ],
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "EHzjrJopyPhkGN6C",
+          "name": "HubSpot account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $('Planificar_Pasos').first().json.traceId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "crm": "si"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "dc1faa64-3175-45f8-8185-a68021687143",
+      "name": "Marcar_CRM",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        140
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df45497d-7855-4f11-9b85-32131fa438c1",
+              "leftValue": "={{ $('Planificar_Pasos').first().json.hacer_borrador }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e0eae885-39fe-4345-8d19-db396a3fe5c1",
+      "name": "Falta_Borrador",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ 'Re: ' + $('Planificar_Pasos').first().json.asunto }}",
+        "message": "={{ $('Planificar_Pasos').first().json.cuerpo }}\n\nSaludos cordiales,\nEquipo comercial · Brújula Viajes",
+        "options": {
+          "sendTo": "={{ $('Planificar_Pasos').first().json.email }}"
+        }
+      },
+      "id": "997e7542-c936-4597-a43c-4a34a3714f4d",
+      "name": "Gmail_Crear_Borrador",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6kQzwXEuBktSlZhT",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $('Planificar_Pasos').first().json.traceId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "borrador": "si"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "716569da-9a05-4ab4-9471-06ac7fe587c7",
+      "name": "Marcar_Borrador",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        140
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "14b20baa-c198-49c1-94ec-396cb50b214e",
+              "leftValue": "={{ $('Planificar_Pasos').first().json.hacer_aviso }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "241537db-87ae-47e5-81ee-172bc3a177a1",
+      "name": "Falta_Aviso",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CM1J9JAU9",
+          "mode": "id",
+          "cachedResultName": "leads-viajes"
+        },
+        "text": "={{ $('Planificar_Pasos').first().json.habilitado ? ':white_check_mark: *Respuesta validada, lista para enviar*' : ':pencil2: *Respuesta para editar a mano* (no se tocó el CRM)' }}{{ $('Planificar_Pasos').first().json.reanudada ? ' · reanudada después de una falla' : '' }}\n• Cliente: {{ $('Planificar_Pasos').first().json.lead.nombre || 'sin nombre' }} ({{ $('Planificar_Pasos').first().json.email }})\n• Tipo: {{ $('Planificar_Pasos').first().json.intent }}\n• Control de calidad: {{ $('Planificar_Pasos').first().json.veredicto }}\n• CRM: {{ $('Planificar_Pasos').first().json.habilitado && $('Planificar_Pasos').first().json.intent !== 'FUERA_DE_ALCANCE' ? 'actualizado' : 'sin cambios' }} · Borrador en Gmail: listo\n• traceId: {{ $('Planificar_Pasos').first().json.traceId }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "8d6222bb-0fe5-471f-811c-e817239279e7",
+      "name": "Slack_Notificar_Equipo",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3300,
+        140
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1P7xT6c4snBycyEM",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $('Planificar_Pasos').first().json.traceId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "aviso": "si"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9f5eee3a-b8de-449d-9ef2-f9df00de4bd4",
+      "name": "Marcar_Aviso",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        140
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Planificar_Pasos').first().json;\nreturn [{ json: { status: 'success', worker: 'despacho', traceId: p.traceId, habilitado: p.habilitado, reanudada: p.reanudada } }];"
+      },
+      "id": "e72ec80c-d1e7-4863-8741-aaa3cdc26196",
+      "name": "Resultado_Despacho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PF 4 · Despacho\nÚnico punto que escribe en CRM, Gmail y Slack. **Exige `habilitado` = aprobado por el Juez o por una persona.**\nMarca cada paso al terminarlo: si algo se corta, al reanudar sigue desde ahí.",
+        "width": 700,
+        "height": 150,
+        "color": 4
+      },
+      "id": "6116a665-6510-46dc-b94c-2f7ffdd94ad1",
+      "name": "Nota_Despacho",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir_Despacho": {
+      "main": [
+        [
+          {
+            "node": "Leer_Estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer_Estado": {
+      "main": [
+        [
+          {
+            "node": "Planificar_Pasos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planificar_Pasos": {
+      "main": [
+        [
+          {
+            "node": "Falta_Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falta_Registro": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar_Worker_Registro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Simulador_Fallas_Staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar_Worker_Registro": {
+      "main": [
+        [
+          {
+            "node": "Verificar_Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar_Registro": {
+      "main": [
+        [
+          {
+            "node": "Marcar_Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar_Registro": {
+      "main": [
+        [
+          {
+            "node": "Simulador_Fallas_Staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulador_Fallas_Staging": {
+      "main": [
+        [
+          {
+            "node": "Falta_CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falta_CRM": {
+      "main": [
+        [
+          {
+            "node": "HubSpot_Crear_o_Actualizar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Falta_Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot_Crear_o_Actualizar": {
+      "main": [
+        [
+          {
+            "node": "Marcar_CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar_CRM": {
+      "main": [
+        [
+          {
+            "node": "Falta_Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falta_Borrador": {
+      "main": [
+        [
+          {
+            "node": "Gmail_Crear_Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Falta_Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail_Crear_Borrador": {
+      "main": [
+        [
+          {
+            "node": "Marcar_Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar_Borrador": {
+      "main": [
+        [
+          {
+            "node": "Falta_Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Falta_Aviso": {
+      "main": [
+        [
+          {
+            "node": "Slack_Notificar_Equipo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado_Despacho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack_Notificar_Equipo": {
+      "main": [
+        [
+          {
+            "node": "Marcar_Aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar_Aviso": {
+      "main": [
+        [
+          {
+            "node": "Resultado_Despacho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,829 @@
+{
+  "name": "PF 1 - Ingesta (Webhook asincrónico)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "brujula-consultas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a67d8ed3-4819-4d18-8d7b-5fdba6140544",
+      "name": "Webhook_Consulta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "dd48dd08-f947-48f9-ab2a-683835625ba3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida la petición y calcula la clave de idempotencia. Sin LLM: responde en milisegundos.\nconst b = $json.body ?? {}; const h = $json.headers ?? {};\nconst t = (v, n) => String(v ?? '').trim().slice(0, n);\nconst email = t(b.email, 200).toLowerCase(), nombre = t(b.nombre, 120), telefono = t(b.telefono, 40);\nconst asunto = t(b.asunto, 200) || 'Consulta web', mensaje = t(b.mensaje, 3000);\nconst errores = [];\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errores.push('email inválido');\nif (!mensaje) errores.push('mensaje vacío');\n// Clave: la que manda el sistema de origen o, si no manda, una huella del contenido del día.\nconst hash = s => { let a = 0xdeadbeef, c = 0x41c6ce57; for (const ch of s) { const x = ch.codePointAt(0); a = Math.imul(a ^ x, 2654435761); c = Math.imul(c ^ x, 1597334677); } return (a >>> 0).toString(16).padStart(8, '0') + (c >>> 0).toString(16).padStart(8, '0'); };\nconst propia = t(h['idempotency-key'] ?? b.id_solicitud, 80).replace(/[^\\w.-]/g, '');\nconst clave = propia || 'h-' + hash([email, asunto, mensaje, $now.toFormat('yyyy-MM-dd')].join('|'));\nconst environment = 'staging'; // cambiar a 'produccion' en el despliegue\nreturn [{ json: {\n  valido: errores.length === 0, errores, clave, email, nombre, telefono, asunto, mensaje, environment,\n  traceId: 'tr-' + $now.toFormat('yyyyMMdd-HHmmss') + '-' + $execution.id + '-' + Math.random().toString(36).slice(2, 6),\n  modo_prueba: environment !== 'produccion' && b.modo_prueba === true,\n  prueba_falla: environment !== 'produccion' ? t(b.prueba_falla, 20) : ''\n} }];"
+      },
+      "id": "a6e6631a-b620-4f16-a92e-334351109150",
+      "name": "Normalizar_Solicitud",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1db5356c-23f2-4222-8ec6-1f6eac0349d9",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c9c4cecf-9fba-4c23-8869-261c0d718a61",
+      "name": "Solicitud_Valida",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ estado: 'RECHAZADA', errores: $json.errores }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "1a1bf9f9-3763-465c-8e0d-6ddcffbf39d0",
+      "name": "Responder_400_Invalida",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "clave": "={{ $json.clave }}",
+            "traceId": "={{ $json.traceId }}",
+            "estado": "RECIBIDA",
+            "exec_manager": "",
+            "registro": "no",
+            "crm": "no",
+            "borrador": "no",
+            "aviso": "no",
+            "detalle": "={{ 'canal webhook · ' + $json.environment }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3176e46a-35d2-4e40-8321-1916a029582a",
+      "name": "Reservar_Clave",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        220
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "clave",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar_Solicitud').first().json.clave }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "e4eaea13-0364-44dc-a808-f827eff90a64",
+      "name": "Leer_Reservas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        160
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// La fila con id más bajo gana: aunque lleguen dos pedidos iguales a la vez, sólo uno avanza.\nconst s = $('Normalizar_Solicitud').first().json;\nconst filas = $input.all().map(i => i.json).filter(f => f.id).sort((a, b) => a.id - b.id);\nconst primera = filas[0];\nconst soyPrimera = primera.traceId === s.traceId;\nconst reanudar = !soyPrimera && primera.estado === 'ERROR';\nreturn [{ json: { ...s, traceId_propio: s.traceId, traceId: primera.traceId, decision: soyPrimera ? 'NUEVA' : reanudar ? 'REANUDAR' : 'DUPLICADA', estado_previo: primera.estado } }];"
+      },
+      "id": "e315c96a-2618-4b37-98e8-e8ce51872bed",
+      "name": "Decidir_Unicidad",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "de296293-1929-41c6-b809-f91a8bbf2cb1",
+              "leftValue": "={{ $json.decision !== 'DUPLICADA' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "78097084-71ff-4bac-8733-2ab2d2b66a3d",
+      "name": "Debe_Procesarse",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ estado: 'ACEPTADA', modo: $json.decision, traceId: $json.traceId, mensaje: 'Recibimos tu consulta. La respuesta llega por email.' }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "b32cf801-6678-4b4d-955c-c24e4310c2b9",
+      "name": "Responder_202_Aceptada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "fGlhcwu7P0BGesff",
+          "mode": "list",
+          "cachedResultName": "PF 2 - Manager (Orquestador)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "traceId": "={{ $('Decidir_Unicidad').first().json.traceId }}",
+            "clave": "={{ $('Decidir_Unicidad').first().json.clave }}",
+            "environment": "={{ $('Decidir_Unicidad').first().json.environment }}",
+            "email": "={{ $('Decidir_Unicidad').first().json.email }}",
+            "nombre": "={{ $('Decidir_Unicidad').first().json.nombre }}",
+            "telefono": "={{ $('Decidir_Unicidad').first().json.telefono }}",
+            "asunto": "={{ $('Decidir_Unicidad').first().json.asunto }}",
+            "mensaje": "={{ $('Decidir_Unicidad').first().json.mensaje }}",
+            "modo_prueba": "={{ $('Decidir_Unicidad').first().json.modo_prueba }}",
+            "prueba_falla": "={{ $('Decidir_Unicidad').first().json.prueba_falla }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "environment",
+              "displayName": "environment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asunto",
+              "displayName": "asunto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mensaje",
+              "displayName": "mensaje",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "modo_prueba",
+              "displayName": "modo_prueba",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "prueba_falla",
+              "displayName": "prueba_falla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "ac5d90e8-86aa-49f9-8673-a7ccc2d3362b",
+      "name": "Lanzar_Manager_Async",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ estado: 'DUPLICADA', traceId: $json.traceId, estado_original: $json.estado_previo, mensaje: 'Esta solicitud ya fue recibida; no se vuelve a procesar.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b382a4c5-fcc2-40e6-a08e-293b056430b6",
+      "name": "Responder_200_Duplicada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "solicitudes_pf"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "traceId",
+              "condition": "eq",
+              "keyValue": "={{ $('Decidir_Unicidad').first().json.traceId_propio }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "DUPLICADA_DESCARTADA",
+            "detalle": "={{ 'original: ' + $('Decidir_Unicidad').first().json.traceId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "traceId",
+              "displayName": "traceId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "exec_manager",
+              "displayName": "exec_manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "registro",
+              "displayName": "registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "crm",
+              "displayName": "crm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "borrador",
+              "displayName": "borrador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "aviso",
+              "displayName": "aviso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "detalle",
+              "displayName": "detalle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "018c1688-c20f-44a5-9b27-32c4eb860941",
+      "name": "Marcar_Duplicada",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        260
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ estado: 'NO_DISPONIBLE', mensaje: 'No pudimos registrar la solicitud. Reintentá con la misma clave.' }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "3fc3b082-4c9b-4f7f-8018-2b3323356be8",
+      "name": "Responder_503_Reintentar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CM1J9JAU9",
+          "mode": "id",
+          "cachedResultName": "leads-viajes"
+        },
+        "text": "=:rotating_light: *Ingesta sin registro* · no se pudo reservar una solicitud (traceId {{ $('Normalizar_Solicitud').first().json.traceId }}). El origen recibió 503 y tiene que reintentar.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "c57e5aca-0337-4f74-8bbd-05bb06d27e24",
+      "name": "Slack_Alerta_Registro",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1320,
+        420
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "1P7xT6c4snBycyEM",
+          "name": "Slack account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## PF 1 · Ingesta\nResponde de inmediato y procesa en segundo plano.\n**202** aceptada · **200** repetida (no se reprocesa) · **400** inválida · **503** reintentar.",
+        "width": 620,
+        "height": 150,
+        "color": 4
+      },
+      "id": "add1f118-5438-4d0e-8b16-415df4c637b2",
+      "name": "Nota_Ingesta",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook_Consulta": {
+      "main": [
+        [
+          {
+            "node": "Normalizar_Solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar_Solicitud": {
+      "main": [
+        [
+          {
+            "node": "Solicitud_Valida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solicitud_Valida": {
+      "main": [
+        [
+          {
+            "node": "Reservar_Clave",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder_400_Invalida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservar_Clave": {
+      "main": [
+        [
+          {
+            "node": "Leer_Reservas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder_503_Reintentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer_Reservas": {
+      "main": [
+        [
+          {
+            "node": "Decidir_Unicidad",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder_503_Reintentar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir_Unicidad": {
+      "main": [
+        [
+          {
+            "node": "Debe_Procesarse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Debe_Procesarse": {
+      "main": [
+        [
+          {
+            "node": "Responder_202_Aceptada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder_200_Duplicada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder_202_Aceptada": {
+      "main": [
+        [
+          {
+            "node": "Lanzar_Manager_Async",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder_503_Reintentar": {
+      "main": [
+        [
+          {
+            "node": "Slack_Alerta_Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder_200_Duplicada": {
+      "main": [
+        [
+          {
+            "node": "Marcar_Duplicada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "timezone": "America/Argentina/Buenos_Aires",
+    "errorWorkflow": "IDyTIbihbK44Oujm"
+  },
+  "pinData": {}
+}

@@ -18,8 +18,9 @@ El proyecto crece módulo a módulo sobre el mismo workflow. Cada carpeta tiene 
 | M8 · **Checkpoint 8** | QA automatizado con AI-as-a-Judge: sub-workflow supervisor (Juez con JSON Schema, Switch APROBADO / CORREGIR / ESCALAR, Self-Healing con límite y HITL por Slack), A/B de 10 corridas sobre un Golden Dataset y proyección de costo | [`m8/`](m8/) |
 | M9 · **Pre-entrega 9** | Gobernanza y monitoreo financiero: traceId que viaja por sub-workflows y la tool RAG, log estructurado `log.v1` en Airtable, detector de prompt injection, reglas de objetividad en los prompts, TCO y ROI contra horas manuales | [`m9/`](m9/) |
 | M10 · **Pre-entrega 10** | Brochure técnico-comercial: narrativa ejecutiva, diagrama de valor, Función → Beneficio, business case con payback, roadmap de Fases 0–3, pricing híbrido con ventana de conversión de 30 días, plan a 30 días con trazabilidad en el CRM y defensa ante comité | [`m10/`](m10/) |
+| **Proyecto Final** | Sistema asincrónico, idempotente y supervisado en 7 módulos: webhook, Manager, Juez obligatorio antes del CRM, aprobación humana por Slack y vigía de errores, con el informe DMSA | [`pf/`](pf/) |
 
-### Estado actual (M9)
+### Flujo del M9
 
 ```
 Email (Gmail) ──► traceId + Detector_Inyeccion ──► Manager ──► Router ──► Workers (M2) + SUPERVISOR_Judge (Agente_Politicas RAG + Juez, M8) ──► HubSpot CRM + Slack + Gmail

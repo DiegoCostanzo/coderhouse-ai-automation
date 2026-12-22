@@ -1,0 +1,17 @@
+{
+  "router_triage": {
+    "id": "router_triage",
+    "version": "v10.1",
+    "sha256": "7daf3660b58e"
+  },
+  "agente_politicas": {
+    "id": "agente_politicas",
+    "version": "v10.1",
+    "sha256": "6b8cc2b9ac51"
+  },
+  "juez_calidad": {
+    "id": "juez_calidad",
+    "version": "v10.1",
+    "sha256": "8a418f65fda0"
+  }
+}
